@@ -21,7 +21,7 @@ def _need(path):
     if not path.exists():
         raise FileNotFoundError(f"model file not found: {path} (see BENCHMARK.md for sources)")
     if path.stat().st_size < 1024 and path.read_bytes().startswith(b"version https://git-lfs"):
-        raise FileNotFoundError(f"{path} is a Git LFS pointer; run: git lfs pull")
+        raise FileNotFoundError(f"{path} is a Git LFS pointer; run: git lfs install && git lfs pull")
     return path
 
 

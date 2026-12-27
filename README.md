@@ -9,6 +9,10 @@ control bar on the page. No page text leaves your computer.
 You need [uv](https://docs.astral.sh/uv/), Git LFS and [Tampermonkey](https://www.tampermonkey.net/).
 
 ```bash
+git lfs install
+```
+
+```bash
 git lfs pull
 ```
 
