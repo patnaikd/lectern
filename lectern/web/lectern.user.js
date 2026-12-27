@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lectern
 // @namespace    lectern.local
-// @version      0.1.1
+// @version      0.1.2
 // @description  Read pages aloud with a local TTS server, highlighting as it goes
 // @match        http://*/*
 // @match        https://*/*
@@ -67,7 +67,14 @@
   }
 
   // ---- reading the page ----
-  const SKIP = "nav,aside,footer,script,style,noscript,template,svg,math,button,select,textarea,input,pre,sup.reference,[aria-hidden='true'],[contenteditable='true'],#lectern-host";
+  const SKIP = [
+    "nav,aside,footer,script,style,noscript,template,svg,math,button,select,textarea,input,pre",
+    "[aria-hidden='true'],[contenteditable='true'],[role='navigation'],[role='complementary'],#lectern-host",
+    "figcaption,.thumbcaption",                       // picture captions
+    "table:has(th),.infobox,.navbox,.sidebar,.toc",   // data tables and boxes; layout tables stay readable
+    ".mw-editsection,sup.reference,.catlinks",        // "[edit]", citation marks, category links
+    ".reflist,.references,.refbegin,[role='doc-bibliography'],[role='doc-endnotes']",
+  ].join(",");
   const ABBREVIATION = /\b(Dr|Mr|Mrs|Ms|Prof|St|vs|etc|e\.g|i\.e|No|Fig)\.\s*$/;
   const hasWord = (s) => /[\p{L}\p{N}]/u.test(s);
 
@@ -378,6 +385,9 @@
     button, select { font: inherit; color: inherit; background: #30363d; border: 0; border-radius: 8px; padding: 5px 9px; cursor: pointer; }
     button:hover { background: #484f58; }
     .status { padding: 0 6px; max-width: 240px; }
+    select[title="Voice"] { width: 11em; }
+    .mode { width: 7em; }
+    .play { width: 3em; }
     .hidden { display: none; }`;
 
   function el(tag, props = {}) {
@@ -405,15 +415,17 @@
       : rangeOf(state.list[state.index].block, state.list[state.index].start, state.list[state.index].end));
     render("");
   });
+  mode.className = "mode";
+  play.className = "play";   // fixed widths, so changing labels do not move anything
   const statusLine = el("span", { className: "status" });
   statusLine.setAttribute("role", "status");
   const controls = [
-    button("⏮", "Previous sentence", () => step(-1)), play,
+    statusLine, button("⏮", "Previous sentence", () => step(-1)), play,
     button("⏭", "Next sentence", () => step(1)),
     button("⏹", "Stop", () => stop()), speed, voice, mode,
     button("Pick", "Read from the sentence I click", pick),
     button("History", "Reading history", () => window.open(`${SERVER}/`, "_blank", "noopener")),
-    statusLine, button("✕", "Collapse", () => { stop(); expand(false); }),
+    button("✕", "Collapse", () => { stop(); expand(false); }),
   ];
   const restart = () => { state.cache.clear(); if (state.playing) playFrom(state.index); };
   speed.addEventListener("change", () => { state.speed = Number(speed.value); GM_setValue("speed", state.speed); restart(); });

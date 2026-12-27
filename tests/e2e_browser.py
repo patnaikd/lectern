@@ -25,11 +25,14 @@ from lectern.server import App, make_server  # noqa: E402
 
 ARTICLE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>A test article</title></head><body>
 <nav>Home | About</nav><article>
-<h1>The reading room</h1>
+<h1>The reading room<span class="mw-editsection">[edit]</span></h1>
+<figure><figcaption>A photo caption that must not be read.</figcaption></figure>
+<table class="infobox"><tr><th>Opened</th><td>1905 and not to be read.</td></tr></table>
 <p>The library closes at nine tonight. Please bring your <em>books</em> to the front desk before then.</p>
 <p>Reading aloud changes how a text feels. Dr. Ali's team counted 42 pages 😀 in an hour. That is <a href="#x">quite a lot</a>
 of pages for one afternoon, and nobody had expected it.</p>
 <p>A third paragraph gives the reader somewhere to resume. It ends the article.</p>
+<ol class="references"><li>A citation that must not be read.</li></ol>
 </article><footer>Footer text that must not be read.</footer></body></html>"""
 STRICT = "default-src 'none'; script-src 'none'; style-src 'none'; media-src 'none'; connect-src 'none'"
 
@@ -141,8 +144,11 @@ def main():
         bar_js = "(sel) => document.getElementById('lectern-host').__shadow.querySelector(sel)"
         click = lambda title: page.evaluate_handle(bar_js, f"button[title='{title}']").as_element().click()
         click("Open Lectern")
+        position = lambda: page.evaluate_handle(bar_js, "button[title='Play or pause (Alt+R)']").as_element().bounding_box()["x"]
+        before_voices = position()
         click("Play or pause (Alt+R)")
         until(page, "CSS.highlights.has('lectern-word')")
+        check("buttons stay put as voices and status load", position() == before_voices, f"{before_voices} -> {position()}")
         check("plays and highlights on a strict-CSP page", True)
         seen = []
         for _ in range(60):
@@ -158,7 +164,7 @@ def main():
         bg = page.evaluate("getComputedStyle(document.querySelector('p'), '::highlight(lectern-word)').backgroundColor")
         check("highlight style applies despite style-src 'none'", bg == "rgb(255, 196, 0)", bg)
         check("no CSP violations", page.evaluate("window.__violations") == [], str(page.evaluate("window.__violations")))
-        check("page DOM is not rewritten", page.evaluate("document.querySelectorAll('article span, article mark').length") == 0)
+        check("page DOM is not rewritten", page.evaluate("document.querySelectorAll('article span:not(.mw-editsection), article mark').length") == 0)
 
         # walk to the third paragraph, then stop
         for _ in range(12):
