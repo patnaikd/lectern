@@ -9,5 +9,8 @@ Stored with Git LFS. From the
 | `kokoro/voices-v1.0.bin` | 28214398 | `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d` |
 
 The model and voices are [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, licensed
-[Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), here in the ONNX int8 form published by
-kokoro-onnx.
+under the Apache License 2.0 (copy in [`LICENSE`](../LICENSE)).
+
+Both files are modified from the original: kokoro-onnx (thewh1teagle) converted the PyTorch model to
+ONNX and quantized it to int8, and repackaged the voices into one file. Lectern redistributes them as
+published in that release, without further changes.
