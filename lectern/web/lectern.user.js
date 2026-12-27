@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lectern
 // @namespace    lectern.local
-// @version      0.1.0
+// @version      0.1.1
 // @description  Read pages aloud with a local TTS server, highlighting as it goes
 // @match        http://*/*
 // @match        https://*/*
@@ -29,6 +29,7 @@
   if (location.origin === SERVER || location.origin === SERVER.replace("127.0.0.1", "localhost")) {
     const token = localStorage.getItem("lecternToken");
     if (token) await GM_setValue("token", token);
+    document.documentElement.dataset.lecternScript = token ? "paired" : "unpaired";   // shown by the page
     document.addEventListener("click", (event) => {
       const button = event.isTrusted && event.target.closest("[data-resume-id]");
       if (button) GM_setValue("pending", { id: Number(button.dataset.resumeId), url: button.dataset.resumeUrl, at: Date.now() });
@@ -390,7 +391,7 @@
   }
 
   const bar = el("div", { className: "bar" });
-  const open = button("🔊", "Open Lectern", () => expand(true));
+  const open = button("🔊 Lectern", "Open Lectern", () => expand(true));
   const play = button("▶", "Play or pause (Alt+R)", toggle);
   const speed = el("select", { title: "Speed" });
   for (const v of [0.75, 1, 1.15, 1.3, 1.5, 1.75, 2]) speed.append(el("option", { value: v, textContent: `${v}×` }));

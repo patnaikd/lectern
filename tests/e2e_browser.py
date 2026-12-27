@@ -131,6 +131,8 @@ def main():
         until(landing, "document.getElementById('status').textContent.includes('Nothing read')")
         check("history page signs in from the URL fragment", "token" not in landing.url)
         check("userscript pairs itself from the history page", storage.get("token") == store.token())
+        until(landing, "document.getElementById('script').textContent.startsWith('✓')")
+        check("history page reports the userscript is running", True)
 
         page = context.new_page()
         page.goto(f"{site}/strict")

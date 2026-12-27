@@ -38,7 +38,7 @@ uv run lectern open
 
 ## Use
 
-A 🔊 button sits at the bottom right of each page. It opens the bar:
+The history page says whether the userscript is running. On other pages, a 🔊 Lectern button sits at the bottom right of each page. It opens the bar:
 
 | Control | What it does |
 |---|---|

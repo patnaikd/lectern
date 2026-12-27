@@ -59,5 +59,16 @@ async function load() {
   }
 }
 
+// The userscript marks this page when it runs, so a broken install is visible here.
+function reportScript() {
+  const state = document.documentElement.dataset.lecternScript;
+  document.getElementById("script").textContent =
+    state === "paired" ? "✓ Userscript is running and paired. Controls appear on other pages, bottom right (not on this one)."
+    : state === "unpaired" ? "Userscript is running but not paired. Run `lectern open` in a terminal."
+    : "✗ Userscript is not running. Check that Tampermonkey has “Allow User Scripts” on and Lectern is enabled, then reload.";
+}
+new MutationObserver(reportScript).observe(document.documentElement, { attributeFilter: ["data-lectern-script"] });
+setTimeout(reportScript, 1500);
+
 load();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
