@@ -1,0 +1,86 @@
+[
+  {
+    "variant": "piper-lessac-medium",
+    "load_s": 0.23437174999708077,
+    "first_audio_cold_s": 0.036130833002971485,
+    "first_audio_warm_s": 0.030334040995512623,
+    "rtf": 0.01184399994855193,
+    "audio_s": 44.419773242630384,
+    "peak_rss_mb": 391.82336,
+    "model_mb": 63.206197,
+    "timed_words": 123,
+    "total_words": 129
+  },
+  {
+    "variant": "piper-ljspeech-high",
+    "load_s": 0.2846249580034055,
+    "first_audio_cold_s": 0.20863800000370247,
+    "first_audio_warm_s": 0.2449520410009427,
+    "rtf": 0.08770951945797958,
+    "audio_s": 49.70231292517007,
+    "peak_rss_mb": 540.311552,
+    "model_mb": 114.203999,
+    "timed_words": 123,
+    "total_words": 129
+  },
+  {
+    "variant": "kokoro-onnx-fp32",
+    "load_s": 0.4918392079998739,
+    "first_audio_cold_s": 0.45765870900504524,
+    "first_audio_warm_s": 0.3292585000017425,
+    "rtf": 0.11723625608319119,
+    "audio_s": 47.096666666666664,
+    "peak_rss_mb": 980.1728,
+    "model_mb": 353.719767,
+    "timed_words": 124,
+    "total_words": 129
+  },
+  {
+    "variant": "kokoro-onnx-fp16",
+    "load_s": 0.5519412909998209,
+    "first_audio_cold_s": 0.4610472499989555,
+    "first_audio_warm_s": 0.34094870899571106,
+    "rtf": 0.12008294806608835,
+    "audio_s": 46.89933333333333,
+    "peak_rss_mb": 1091.878912,
+    "model_mb": 191.742359,
+    "timed_words": 124,
+    "total_words": 129
+  },
+  {
+    "variant": "kokoro-onnx-int8",
+    "load_s": 0.5200002080018749,
+    "first_audio_cold_s": 0.32933649999904446,
+    "first_audio_warm_s": 0.18552125000132946,
+    "rtf": 0.06482376746278543,
+    "audio_s": 47.349333333333334,
+    "peak_rss_mb": 789.397504,
+    "model_mb": 142.333725,
+    "timed_words": 124,
+    "total_words": 129
+  },
+  {
+    "variant": "kokoro-torch-cpu",
+    "load_s": 4.6251587079968886,
+    "first_audio_cold_s": 0.2319377500025439,
+    "first_audio_warm_s": 0.23932370900001843,
+    "rtf": 0.08174927428005659,
+    "audio_s": 50.525,
+    "peak_rss_mb": 2430.779392,
+    "model_mb": 327.738002,
+    "timed_words": 129,
+    "total_words": 129
+  },
+  {
+    "variant": "kokoro-torch-mps",
+    "load_s": 4.7626558339979965,
+    "first_audio_cold_s": 0.4439989170059562,
+    "first_audio_warm_s": 0.2910927080010879,
+    "rtf": 0.05312043952485818,
+    "audio_s": 50.525,
+    "peak_rss_mb": 1896.20224,
+    "model_mb": 327.738002,
+    "timed_words": 129,
+    "total_words": 129
+  }
+]

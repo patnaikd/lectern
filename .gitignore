@@ -1,0 +1,8 @@
+.venv/
+.venvs/
+__pycache__/
+*.egg-info/
+.DS_Store
+samples/
+# Nothing under models/ is committed until an engine is picked. Then un-ignore the chosen files.
+models/
