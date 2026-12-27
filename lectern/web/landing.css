@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; padding: 2rem 1rem; }
+main { max-width: 46rem; margin: 0 auto; }
+ul { list-style: none; padding: 0; }
+li { border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 10px; padding: .9rem 1rem; margin-bottom: .8rem; }
+h2 { font-size: 1.05rem; margin: 0; overflow-wrap: anywhere; }
+.meta, .url { opacity: .65; font-size: .85rem; overflow-wrap: anywhere; }
+.anchor { margin: .5rem 0; font-style: italic; }
+progress { width: 100%; }
+button { font: inherit; padding: .3rem .9rem; margin-right: .5rem; cursor: pointer; }
+footer { margin-top: 2rem; font-size: .9rem; }

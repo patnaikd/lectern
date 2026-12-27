@@ -4,5 +4,10 @@ __pycache__/
 *.egg-info/
 .DS_Store
 samples/
-# Nothing under models/ is committed until an engine is picked. Then un-ignore the chosen files.
-models/
+# Only the chosen engine's model files are committed (through Git LFS).
+models/*
+!models/README.md
+!models/kokoro/
+models/kokoro/*
+!models/kokoro/kokoro-v1.0.int8.onnx
+!models/kokoro/voices-v1.0.bin

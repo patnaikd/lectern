@@ -26,6 +26,8 @@ synthesized one sentence at a time. Median of 5 fresh processes. Raw numbers: [b
 Every variant is fast enough for reading aloud. The real differences are voice quality (listen),
 memory, startup time, timestamp reliability and licensing.
 
+**Picked: Kokoro ONNX int8.** Its files are committed under `models/kokoro/`.
+
 ## Listen
 
 `samples/<variant>.wav`, all reading the same text. Voices: Kokoro `af_heart`; Piper `lessac` and `ljspeech`.
@@ -75,8 +77,8 @@ Piper voices are licensed one by one. Some (for example `ryan`, `hfc_female`) ar
 ## Git LFS
 
 Committing the chosen model adds roughly: Kokoro fp32 354 MB, fp16 192 MB, int8 142 MB, PyTorch 328 MB,
-Piper 63 to 114 MB per voice. Nothing under `models/` is committed yet (it is in `.gitignore`);
-`.gitattributes` already routes model files through LFS.
+Piper 63 to 114 MB per voice. Only the int8 model and voices file are committed; the rest of `models/` is in
+`.gitignore`.
 
 ## Reproduce
 
