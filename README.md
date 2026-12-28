@@ -1,20 +1,40 @@
-# lectern
+# Lectern
 
-Reads web pages aloud with a local voice model (Kokoro-82M), highlighting the sentence or paragraph and
-the word being spoken. A CLI runs a server on your own machine; a Tampermonkey userscript puts a floating
-control bar on the page. No page text leaves your computer.
+Lectern reads web pages aloud with a voice model that runs on your own computer
+([Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)). It highlights the sentence and the word being
+spoken, and remembers where you stopped. No page text leaves your computer.
+
+![A page being read aloud: the current sentence and word are highlighted and the control bar is at the bottom right](docs/images/reading.png)
+
+- **Local.** The voice runs on your computer, with no account or API key.
+- **Follows along.** The sentence or paragraph is shaded, and the current word is marked.
+- **Picks up where you left off.** A history page lists what you have read, with a Resume button.
+
+It has two parts: a small server you start from a terminal, and a Tampermonkey userscript that adds the
+control bar to web pages.
 
 ## Set up (macOS)
 
-You need [uv](https://docs.astral.sh/uv/), Git LFS and [Tampermonkey](https://www.tampermonkey.net/).
+You need [uv](https://docs.astral.sh/uv/), [Git LFS](https://git-lfs.com/) (the voice model is stored with
+it), [Tampermonkey](https://www.tampermonkey.net/) and a current Chrome.
+
+### 1. Get the code and the model
 
 ```bash
 git lfs install
 ```
 
 ```bash
-git lfs pull
+git clone https://github.com/patnaikd/lectern.git
 ```
+
+```bash
+cd lectern
+```
+
+If you cloned before installing Git LFS, run `git lfs pull` to download the model files.
+
+### 2. Start the server
 
 ```bash
 uv sync
@@ -24,13 +44,15 @@ uv sync
 uv run lectern serve
 ```
 
-Then, with the server running:
+Leave it running.
+
+### 3. Install the userscript
 
 1. In Chrome, open `chrome://extensions`, open Tampermonkey's details and turn on **Allow User Scripts**
    (older Chrome: turn on Developer mode).
 2. Open <http://127.0.0.1:7788/lectern.user.js> and accept Tampermonkey's install screen.
-3. In another terminal, run the command below. It opens your reading history and pairs the userscript with
-   the server. Do this once after installing.
+3. In another terminal, in the `lectern` folder, run the command below. It opens your reading history and
+   pairs the userscript with the server. Do this once after installing.
 
 ```bash
 uv run lectern open
@@ -38,19 +60,37 @@ uv run lectern open
 
 ## Use
 
-The history page says whether the userscript is running. On other pages, a 🔊 Lectern button sits at the bottom right of each page. It opens the bar:
+On any article, a Lectern button sits at the bottom right:
+
+<img src="docs/images/button.png" alt="The collapsed Lectern button" width="127">
+
+Click it to open the control bar. While it reads, the number on the left shows which sentence you are on:
+
+<img src="docs/images/bar-playing.png" alt="The control bar while reading: sentence 3 of 7, previous, pause, next, stop, speed, voice, highlight mode, Pick, History and close" width="678">
 
 | Control | What it does |
 |---|---|
-| ▶ / ⏸ (or Alt+R) | Play from the selected text, or the top; pause |
-| ⏮ ⏭ ⏹ | Previous sentence, next sentence, stop |
-| speed, voice | Change at any time |
+| ▶ / ⏸ (or Alt+R) | Play from the selected text, or from the top; pause and continue |
+| ⏮ ⏭ | Previous sentence, next sentence |
+| ⏹ | Stop |
+| 1× | Speed, from 0.75× to 2× |
+| af_heart | Voice |
 | Sentence / Paragraph | What the lighter highlight covers |
-| Pick | Click a sentence to start reading there |
+| Pick | Click a sentence on the page to start reading there |
 | History | Open the reading history page |
+| ✕ | Stop and collapse the bar |
 
 The history page lists what you have read. **Resume** opens the page in a new window and jumps to the
 sentence you were on. Browsers usually block sound in a new window until you click, so press ▶.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| No Lectern button | Run `uv run lectern open`; the history page says whether the userscript is running. Check **Allow User Scripts** and reload the page. The history page itself has no button. |
+| ``No server: run `lectern serve` `` | Start the server. |
+| ``Not paired: run `lectern open` `` | Run `uv run lectern open`. |
+| `Press ▶ to continue` | The browser blocked sound until you click. Press ▶. |
 
 ## Commands
 
