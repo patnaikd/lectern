@@ -43,7 +43,14 @@ class KokoroOnnx:
 
     def synthesize(self, sentence, voice, speed):
         lang = "en-gb" if voice.startswith("b") else "en-us"
-        audio, rate, timings = self._k.create_timed(sentence, voice=voice, speed=speed, lang=lang)
+        while True:
+            try:
+                audio, rate, timings = self._k.create_timed(sentence, voice=voice, speed=speed, lang=lang)
+                break
+            except ValueError:   # the int8 model fails on some short sentences when sped up
+                if speed <= 1.0:
+                    raise
+                speed = max(1.0, round(speed - 0.1, 2))
         words = align.from_phonemes(
             sentence,
             [(t.phoneme, t.start, t.end) for t in timings],
