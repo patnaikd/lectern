@@ -51,7 +51,9 @@ Leave it running.
 1. In Chrome, open `chrome://extensions`, open Tampermonkey's details and turn on **Allow User Scripts**
    (older Chrome: turn on Developer mode).
 2. Open <http://127.0.0.1:7788/lectern.user.js> and accept Tampermonkey's install screen.
-3. In another terminal, in the `lectern` folder, run the command below. It opens your reading history and
+3. To read files on your computer (`file://` pages), open Tampermonkey's details in `chrome://extensions`
+   and turn on **Allow access to file URLs**.
+4. In another terminal, in the `lectern` folder, run the command below. It opens your reading history and
    pairs the userscript with the server. Do this once after installing.
 
 ```bash
@@ -60,7 +62,7 @@ uv run lectern open
 
 ## Use
 
-On any article, a Lectern button sits at the bottom right:
+On any article, local HTML file or plain text file, a Lectern button sits at the bottom right:
 
 <img src="docs/images/button.png" alt="The collapsed Lectern button" width="127">
 
@@ -88,6 +90,7 @@ sentence you were on. Browsers usually block sound in a new window until you cli
 | What you see | What to do |
 |---|---|
 | No Lectern button | Run `uv run lectern open`; the history page says whether the userscript is running. Check **Allow User Scripts** and reload the page. The history page itself has no button. |
+| No button on a local file, or Resume does not open it | Turn on **Allow access to file URLs** for Tampermonkey and reload. |
 | ``No server: run `lectern serve` `` | Start the server. |
 | ``Not paired: run `lectern open` `` | Run `uv run lectern open`. |
 | `Press ▶ to continue` | The browser blocked sound until you click. Press ▶. |
@@ -126,7 +129,7 @@ add a class in [lectern/engines.py](lectern/engines.py).
 
 - Word times come from the model's phoneme timings mapped back to words. A few words get an estimated time.
 - English only.
-- Text in iframes, PDFs, `pre` blocks and page shadow roots is not read.
+- Text in iframes, PDFs, `pre` blocks (except in plain text files) and page shadow roots is not read.
 - Highlighting needs a browser with the CSS Custom Highlight API (current Chrome has it).
 
 ## Tests

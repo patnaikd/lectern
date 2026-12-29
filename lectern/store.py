@@ -47,8 +47,10 @@ class History:
     def save(self, entry):
         """Insert or update by URL. Raises ValueError on bad input."""
         url = entry.get("url")
-        if not isinstance(url, str) or len(url) > 4000 or urlsplit(url).scheme not in ("http", "https"):
-            raise ValueError("url must be http or https")
+        if not isinstance(url, str) or len(url) > 4000 or not (
+            urlsplit(url).scheme in ("http", "https") or url.startswith("file:///")
+        ):
+            raise ValueError("url must be http, https or a local file")
         values = {"url": url}
         for key, limit in (("title", 500), ("anchor", 2000)):
             values[key] = str(entry.get(key) or "")[:limit]

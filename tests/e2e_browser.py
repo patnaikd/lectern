@@ -74,7 +74,10 @@ def main():
     site = f"http://127.0.0.1:{serve(ThreadingHTTPServer(('127.0.0.1', 0), Site))}"
     server = f"http://127.0.0.1:{port}"
     script = urllib.request.urlopen(f"{server}/lectern.user.js").read().decode()
-    storage, requests = {}, []
+    storage, requests, tabs = {}, [], []
+
+    def gm_open(_, url):
+        tabs.append(url)
 
     def gm_get(_, key, default):
         return storage.get(key, default)
@@ -94,6 +97,7 @@ def main():
       window.GM_setValue = (k, v) => window.__set(k, v);
       window.GM_deleteValue = (k) => window.__delete(k);
       window.GM_addStyle = () => { window.__usedAddStyle = true; };
+      window.GM_openInTab = (u) => window.__open(u);
       window.GM_xmlhttpRequest = (o) => window.__xhr({method: o.method, url: o.url, headers: o.headers, data: o.data || null})
         .then(o.onload, o.onerror);
       window.__violations = [];
@@ -122,7 +126,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         context = browser.new_context(viewport={"width": 1100, "height": 750})
-        for name, fn in (("__get", gm_get), ("__set", gm_set), ("__delete", gm_delete), ("__xhr", gm_xhr)):
+        for name, fn in (("__get", gm_get), ("__set", gm_set), ("__delete", gm_delete), ("__xhr", gm_xhr), ("__open", gm_open)):
             context.expose_binding(name, fn)
         context.add_init_script(shim)
         context.add_init_script(run_script)
@@ -259,6 +263,58 @@ def main():
         status = resumed.evaluate("document.getElementById('lectern-host').__shadow.querySelector('.status').textContent")
         check("resumed window plays or asks for a click", status == "Press ▶ to continue" or "/" in status, status)
         resumed.screenshot(path=str(shots / "resumed.png"))
+
+        # local files: an HTML page, and a text file the browser shows as one <pre>
+        folder = Path(tempfile.mkdtemp())
+        (folder / "page.html").write_text(ARTICLE, encoding="utf-8")
+        filler = "".join(f"Filler paragraph number {i} is here.\n\n" for i in range(60))
+        (folder / "my notes.txt").write_text(
+            "A heading without a period\n\nThis line is wrapped\nby hand. It has two sentences.\n\n"
+            + filler + "The very last paragraph.\n", encoding="utf-8")
+        storage["speed"] = 1   # the int8 model fails on some short sentences above 1.3x
+        local = context.new_page()
+        play_button = "button[title='Play or pause (Alt+R)']"
+        for name in ("page.html", "my notes.txt"):
+            local.goto((folder / name).as_uri())
+            local.wait_for_selector("#lectern-host", state="attached")
+            local.keyboard.press("Alt+r")
+            until(local, "CSS.highlights.has('lectern-word')")
+            check(f"reads a local file: {name}", True)
+            if name.endswith(".html"):
+                local.evaluate_handle(bar_js, "button[title='Stop']").as_element().click()
+        first = local.evaluate(highlighted, "lectern-sentence")
+        check("a blank line ends a paragraph in a text file", first == "A heading without a period", repr(first))
+        local.evaluate_handle(bar_js, "button[title='Next sentence']").as_element().click()
+        until(local, "[...CSS.highlights.get('lectern-sentence')].map(String).join('').startsWith('This')")
+        second = local.evaluate(highlighted, "lectern-sentence")
+        check("a hand-wrapped line does not end a sentence", " ".join(second.split()) == "This line is wrapped by hand.", repr(second))
+        local.evaluate_handle(bar_js, "button[title='Read from the sentence I click']").as_element().click()
+        local.evaluate("scrollTo(0, document.body.scrollHeight)")
+        local.mouse.click(*local.evaluate("""() => { const t = document.querySelector('pre').firstChild, r = new Range();
+            const i = t.data.indexOf('very last'); r.setStart(t, i); r.setEnd(t, i + 4);
+            const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }"""))
+        until(local, "CSS.highlights.has('lectern-word')")
+        time.sleep(0.5)
+        entry = store.History().list()[0]
+        check("saves a local file with its name as title",
+              entry["url"] == (folder / "my notes.txt").as_uri() and entry["title"] == "my notes.txt"
+              and entry["anchor"] == "The very last paragraph.", f"{entry['url']} {entry['title']!r} {entry['anchor']!r}")
+        local.evaluate_handle(bar_js, "button[title='Stop']").as_element().click()
+        local.close()
+
+        landing.bring_to_front()
+        landing.reload()
+        landing.wait_for_selector("button[data-resume-id]")
+        landing.click(f"button[data-resume-url='{entry['url']}']")
+        landing.wait_for_timeout(500)   # unlike sleep, this lets the stand-ins answer
+        check("Resume asks the extension to open a local file", tabs == [entry["url"]], str(tabs))
+        resumed = context.new_page()
+        resumed.goto(entry["url"])
+        until(resumed, "window.CSS.highlights.has('lectern-sentence')")
+        at = resumed.evaluate(highlighted, "lectern-sentence")
+        in_view = resumed.evaluate("""() => { const b = [...CSS.highlights.get('lectern-sentence')][0].getBoundingClientRect();
+            return b.top >= 0 && b.bottom <= innerHeight; }""")
+        check("Resume finds the place in a local file and scrolls to it", at == entry["anchor"] and in_view, repr(at))
         check("no script errors", not errors, "; ".join(errors))
         browser.close()
 

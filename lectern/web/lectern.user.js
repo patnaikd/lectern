@@ -1,15 +1,17 @@
 // ==UserScript==
 // @name         Lectern
 // @namespace    lectern.local
-// @version      0.1.2
+// @version      0.1.3
 // @description  Read pages aloud with a local TTS server, highlighting as it goes
 // @match        http://*/*
 // @match        https://*/*
+// @match        file:///*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_deleteValue
 // @grant        GM_addStyle
+// @grant        GM_openInTab
 // @connect      127.0.0.1
 // @noframes
 // @run-at       document-idle
@@ -32,7 +34,12 @@
     document.documentElement.dataset.lecternScript = token ? "paired" : "unpaired";   // shown by the page
     document.addEventListener("click", (event) => {
       const button = event.isTrusted && event.target.closest("[data-resume-id]");
-      if (button) GM_setValue("pending", { id: Number(button.dataset.resumeId), url: button.dataset.resumeUrl, at: Date.now() });
+      if (!button) return;
+      const url = button.dataset.resumeUrl;
+      const saved = GM_setValue("pending", { id: Number(button.dataset.resumeId), url, at: Date.now() });
+      if (!url.startsWith("file:")) return;
+      event.stopPropagation();   // a web page may not open a local file, so the extension does
+      Promise.resolve(saved).then(() => GM_openInTab(url, { active: true }));
     }, true);
     return;
   }
@@ -77,6 +84,9 @@
   ].join(",");
   const ABBREVIATION = /\b(Dr|Mr|Mrs|Ms|Prof|St|vs|etc|e\.g|i\.e|No|Fig)\.\s*$/;
   const hasWord = (s) => /[\p{L}\p{N}]/u.test(s);
+  // The browser shows a text file as one <pre>: read it, taking blank lines as paragraph breaks.
+  const PLAIN_TEXT = ["text/plain", "text/markdown"].includes(document.contentType);
+  const BLANK_LINE = /\n[^\S\n]*\n/y;
 
   function pickRoot() {
     let best = null;
@@ -102,7 +112,8 @@
       current.map.push([node, offset]);
     };
     const walker = document.createTreeWalker(pickRoot(), NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-      acceptNode: (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.nodeType === 1 && n.matches(SKIP) && !(PLAIN_TEXT && n.tagName === "PRE")
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === 1) {
@@ -117,7 +128,14 @@
         current = { el, text: "", map: [] };
         blocks.push(current);
       }
-      for (let i = 0; i < node.data.length; i++) add(node.data[i], node, i);
+      for (let i = 0; i < node.data.length; i++) {
+        if (PLAIN_TEXT) {
+          BLANK_LINE.lastIndex = i;
+          if (current.text && BLANK_LINE.test(node.data)) current = { el, text: "", map: [] };
+          if (!current.text && !/\s/.test(node.data[i]) && blocks[blocks.length - 1] !== current) blocks.push(current);
+        }
+        add(node.data[i], node, i);
+      }
     }
     return blocks.filter((b) => hasWord(b.text));
   }
@@ -193,9 +211,14 @@
       ? rangeOf(item.block, 0, item.block.text.trimEnd().length)
       : rangeOf(item.block, item.start, item.end));
     const box = rangeOf(item.block, item.start, item.end).getBoundingClientRect();
-    if (box.top < 60 || box.bottom > innerHeight - 100) {
-      item.block.el.scrollIntoView({ block: "center", behavior: "smooth" });
-    }
+    if (box.top < 60 || box.bottom > innerHeight - 100) reveal(item, "smooth");
+  }
+
+  function reveal(item, behavior) {
+    // in a text file every block is the same <pre>, so scroll to the sentence itself
+    if (!PLAIN_TEXT) return item.block.el.scrollIntoView({ block: "center", behavior });
+    const box = rangeOf(item.block, item.start, item.end).getBoundingClientRect();
+    scrollBy({ top: box.top + box.height / 2 - innerHeight / 2, behavior });
   }
 
   // ---- playback ----
@@ -240,9 +263,14 @@
 
   function save(item) {
     api("POST", "/api/history", {
-      url: state.key, title: document.title, block: item.b, sentence: item.s,
+      url: state.key, title: document.title || fileName(), block: item.b, sentence: item.s,
       anchor: item.text, position: state.index + 1, total: state.list.length,
     }).catch((e) => status(e.message));
+  }
+
+  function fileName() {   // text files have no title
+    const name = location.pathname.split("/").pop();
+    try { return decodeURIComponent(name); } catch { return name; }
   }
 
   async function playFrom(index) {
@@ -498,7 +526,7 @@
       if (best >= 0) {
         Object.assign(state, { list, index: best, key: pageKey(location.href) });
         showSentence(list[best]);
-        list[best].block.el.scrollIntoView({ block: "center" });
+        reveal(list[best]);
         // Browsers usually block sound until you interact with the new window.
         state.ctx = state.ctx || new AudioContext();
         await Promise.race([state.ctx.resume(), new Promise((r) => setTimeout(r, 300))]);

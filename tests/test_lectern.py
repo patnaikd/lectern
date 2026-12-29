@@ -100,10 +100,14 @@ def test_history_round_trip(server):
     assert call(server, "GET", f"/api/history/{first}")[0] == 404
 
 
-@pytest.mark.parametrize("bad", [{"url": "javascript:alert(1)"}, {"url": "file:///etc/passwd"},
+@pytest.mark.parametrize("bad", [{"url": "javascript:alert(1)"}, {"url": "file://otherhost/share/a.txt"},
                                  {"url": "https://a.test", "position": -1}, {"url": 5}])
 def test_history_rejects_bad_input(server, bad):
     assert call(server, "POST", "/api/history", bad)[0] == 400
+
+
+def test_history_accepts_local_files(server):
+    assert call(server, "POST", "/api/history", {"url": "file:///Users/me/notes.txt"})[0] == 200
 
 
 def test_tts_and_limits(server):
