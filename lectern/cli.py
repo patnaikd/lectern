@@ -1,4 +1,4 @@
-"""lectern serve | open | history | say"""
+"""lectern serve | service | open | history | say"""
 import argparse
 import os
 import sys
@@ -42,6 +42,18 @@ def serve(args):
         server.serve_forever()
     except KeyboardInterrupt:
         print()
+
+
+def manage_service(args):
+    if sys.platform != "darwin":
+        sys.exit("lectern service needs macOS. Use: lectern serve")
+    from . import service
+
+    if args.action == "install":
+        engine_from(args.engine)  # fail here, not in the log, if the engine cannot load
+        service.install(args.port, args.engine)
+    else:
+        getattr(service, args.action)()
 
 
 def open_history(args):
@@ -89,6 +101,16 @@ def main(argv=None):
     p.add_argument("--voice")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
     p.set_defaults(run=serve)
+
+    p = sub.add_parser("service", help="run the server as a macOS service that starts at login")
+    p.set_defaults(run=manage_service)
+    actions = p.add_subparsers(dest="action", required=True)
+    a = actions.add_parser("install", help="install the service and start it")
+    a.add_argument("--port", type=int, default=DEFAULT_PORT)
+    a.add_argument("--engine", choices=engines, default=default_engine)
+    actions.add_parser("restart", help="restart the service")
+    actions.add_parser("uninstall", help="stop and remove the service; history is kept")
+    actions.add_parser("status", help="say whether the service is running")
 
     p = sub.add_parser("open", help="open the reading history page")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)

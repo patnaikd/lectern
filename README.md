@@ -44,7 +44,7 @@ uv sync
 uv run lectern serve
 ```
 
-Leave it running.
+Leave it running, or [run it as a service](#run-it-as-a-service-macos) so that it starts by itself.
 
 ### 3. Install the userscript
 
@@ -59,6 +59,34 @@ Leave it running.
 ```bash
 uv run lectern open
 ```
+
+## Run it as a service (macOS)
+
+Instead of keeping a terminal open, you can let macOS run the server. It starts when you log in and starts
+again if it stops. Stop `lectern serve` first, then in the `lectern` folder:
+
+```bash
+uv run lectern service install
+```
+
+Add `--port N` or `--engine E` to change the defaults. To restart it, for example after updating the code:
+
+```bash
+uv run lectern service restart
+```
+
+```bash
+uv run lectern service status
+```
+
+To remove it (your reading history and pairing token stay):
+
+```bash
+uv run lectern service uninstall
+```
+
+The service runs from this folder, so run `install` again if you move it. It writes to
+`~/.lectern/service.log`, which holds no page text and no token.
 
 ## Use
 
@@ -100,6 +128,8 @@ sentence you were on. Browsers usually block sound in a new window until you cli
 | Command | |
 |---|---|
 | `lectern serve [--engine E] [--voice V] [--port N]` | Run the server (port 7788) |
+| `lectern service install [--port N] [--engine E]` | Run the server as a macOS service |
+| `lectern service restart \| status \| uninstall` | Manage the service |
 | `lectern open [--print-url]` | Open the history page and pair the userscript |
 | `lectern history` | List what you have read |
 | `lectern say "text" [--voice V] [--out file.wav]` | Speak some text |

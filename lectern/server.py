@@ -107,7 +107,8 @@ def make_server(app, port):
             except ValueError as e:
                 self.send(400, {"error": str(e)})
             except Exception as e:
-                print(f"error on {method} {path}: {type(e).__name__}: {e}", flush=True)
+                # the type only: an engine's message can quote page text, and the service logs to a file
+                print(f"error on {method} {path}: {type(e).__name__}", flush=True)
                 self.send(500, {"error": "server error"})
 
         def body(self):
