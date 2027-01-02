@@ -32,7 +32,12 @@ class KokoroOnnx:
     sample_rate = 24000
 
     def __init__(self, name=DEFAULT_ENGINE):
+        import onnxruntime
         from kokoro_onnx import Kokoro
+
+        # Errors only. Loading float16 on a CPU warns dozens of times that a node cannot be
+        # constant folded. That is a skipped optimization, and it filled the service log.
+        onnxruntime.set_default_logger_severity(3)
 
         self.name = name
         base = models_dir() / "kokoro"
