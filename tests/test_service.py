@@ -69,7 +69,9 @@ def test_status_restart_and_uninstall(launchd, capsys):
     service.status()
     assert "Running (pid 42) on http://127.0.0.1:8123" in capsys.readouterr().out
     launchd.calls.clear()
+    service.log_path().unlink()
     service.restart()
+    assert service.log_path().stat().st_mode & 0o777 == 0o600
     assert "bootout" in launchd.calls and "bootstrap" in launchd.calls
     service.uninstall()
     assert not service.plist_path().exists() and not launchd.loaded

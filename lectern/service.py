@@ -115,6 +115,8 @@ def _stop():
 
 
 def _start():
+    # launchd would create a missing log readable by everyone
+    os.close(os.open(log_path(), os.O_WRONLY | os.O_CREAT, 0o600))
     _launchctl("enable", _target())  # undoes an earlier `launchctl disable`
     result = _launchctl("bootstrap", _domain(), str(plist_path()))
     if result.returncode:
@@ -129,7 +131,6 @@ def install(port, engine):
         if plist_path().exists():  # put the old service back rather than leave none
             _start()
         sys.exit(f"port {port} is already in use. Stop what is using it, or pass another --port.")
-    os.close(os.open(log_path(), os.O_WRONLY | os.O_CREAT, 0o600))
     path = plist_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(plistlib.dumps(plist(port, engine)))
