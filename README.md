@@ -146,6 +146,11 @@ Click it to open the control bar. While it reads, the number on the left shows w
 | History | Open the reading history page |
 | ✕ | Stop and collapse the bar |
 
+**Google Docs.** The editor draws text in a way scripts cannot read, so on a document the button says
+**Read in Lectern** (or press Alt+R). It opens Google's plain reading view of the document in a new tab;
+press ▶ there if it does not start by itself. If the editor's address points at a heading, reading starts
+there. All document tabs are on the one page. Footnotes and comments are not read.
+
 The history page lists what you have read. **Resume** opens the page in a new window and jumps to the
 sentence you were on. Browsers usually block sound in a new window until you click, so press ▶.
 

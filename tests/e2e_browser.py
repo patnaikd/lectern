@@ -34,6 +34,13 @@ of pages for one afternoon, and nobody had expected it.</p>
 <p>A third paragraph gives the reader somewhere to resume. It ends the article.</p>
 <ol class="references"><li>A citation that must not be read.</li></ol>
 </article><footer>Footer text that must not be read.</footer></body></html>"""
+# the parts of Google's mobile view that matter: title bar, footnote mark, footnote text
+DOC_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>A test document</title></head><body>
+<div>Title bar that must not be read.</div><div class="doc-container"><div class="doc">
+<p><span>The first paragraph of the document.</span><sup><a id="ftnt_ref1" href="#ftnt1">[1]</a></sup></p>
+<h2 id="h.abc123"><span>A second heading</span></h2><p><span>Words under the second heading.</span></p>
+<hr><div><p><a id="ftnt1" href="#ftnt_ref1">[1]</a><span> A footnote that must not be read.</span></p></div>
+</div></div></body></html>"""
 STRICT = "default-src 'none'; script-src 'none'; style-src 'none'; media-src 'none'; connect-src 'none'"
 
 
@@ -273,6 +280,30 @@ def main():
         check("resumed window plays or asks for a click", status == "Press ▶ to continue" or "/" in status, status)
         resumed.screenshot(path=str(shots / "resumed.png"))
 
+        # Google Docs: the editor only offers the reading view, which is read from the heading in the address
+        context.route("https://docs.google.com/**", lambda route: route.fulfill(
+            content_type="text/html", body=DOC_PAGE if "/mobilebasic" in route.request.url else "<canvas></canvas>"))
+        editor = context.new_page()
+        editor.goto("https://docs.google.com/document/u/1/d/abc_-123/edit?tab=t.0#heading=h.abc123")
+        editor.wait_for_selector("#lectern-host", state="attached")
+        editor.evaluate_handle(bar_js, "button[title='Open a reading view of this document (Alt+R)']").as_element().click()
+        editor.wait_for_timeout(500)
+        view_url = "https://docs.google.com/document/u/1/d/abc_-123/mobilebasic"
+        check("the Google Docs editor opens the reading view", tabs[-1:] == [view_url], str(tabs[-1:]))
+        view = context.new_page()
+        view.goto(view_url)
+        until(view, "window.CSS.highlights.has('lectern-sentence')")
+        first = view.evaluate(highlighted, "lectern-sentence")
+        check("reading starts at the heading named in the editor", first == "A second heading", repr(first))
+        view.evaluate_handle(bar_js, "button[title='Previous sentence']").as_element().click()
+        until(view, "[...CSS.highlights.get('lectern-sentence')].map(String).join('').startsWith('The first')")
+        time.sleep(1)
+        saved = store.History().list()[0]
+        check("skips the title bar and footnotes", saved["total"] == 3 and saved["url"] == view_url,
+              f"{saved['total']} sentences, {saved['url']}")
+        view.close()
+        editor.close()
+
         # local files: an HTML page, and a text file the browser shows as one <pre>
         folder = Path(tempfile.mkdtemp())
         (folder / "page.html").write_text(ARTICLE, encoding="utf-8")
@@ -316,7 +347,7 @@ def main():
         landing.wait_for_selector("button[data-resume-id]")
         landing.click(f"button[data-resume-url='{entry['url']}']")
         landing.wait_for_timeout(500)   # unlike sleep, this lets the stand-ins answer
-        check("Resume asks the extension to open a local file", tabs == [entry["url"]], str(tabs))
+        check("Resume asks the extension to open a local file", tabs[-1:] == [entry["url"]], str(tabs))
         resumed = context.new_page()
         resumed.goto(entry["url"])
         until(resumed, "window.CSS.highlights.has('lectern-sentence')")

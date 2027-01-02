@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lectern
 // @namespace    lectern.local
-// @version      0.2.0
+// @version      0.3.0
 // @description  Read pages aloud with a local TTS server, highlighting as it goes
 // @match        http://*/*
 // @match        https://*/*
@@ -73,6 +73,24 @@
     return u.href;
   }
 
+  // ---- Google Docs ----
+  // The editor draws the text on a canvas, so the page has nothing to read or highlight. Google's
+  // mobile view of the same document is ordinary HTML: the editor only offers to open that.
+  const docPath = location.hostname === "docs.google.com"
+    ? location.pathname.match(/^\/document(?:\/u\/\d+)?\/d\/(?!e\/)[\w-]+/)   // /d/e/ is a published page
+    : null;
+  const DOC_VIEW = !!docPath && location.pathname === `${docPath[0]}/mobilebasic`;
+  const DOC_EDITOR = !!docPath && !DOC_VIEW;
+
+  async function openDocView() {
+    const view = new URL(`${docPath[0]}/mobilebasic`, location.origin);
+    const key = new URLSearchParams(location.search).get("resourcekey");   // older shared files need it
+    if (key) view.searchParams.set("resourcekey", key);
+    const heading = location.hash.match(/heading=(h\.\w+)/);
+    await GM_setValue("pending", { url: view.href, heading: heading && heading[1], at: Date.now() });
+    GM_openInTab(view.href, { active: true });
+  }
+
   // ---- reading the page ----
   const SKIP = [
     "nav,aside,footer,script,style,noscript,template,svg,math,button,select,textarea,input,pre",
@@ -81,6 +99,8 @@
     "table:has(th),.infobox,.navbox,.sidebar,.toc",   // data tables and boxes; layout tables stay readable
     ".mw-editsection,sup.reference,.catlinks",        // "[edit]", citation marks, category links
     ".reflist,.references,.refbegin,[role='doc-bibliography'],[role='doc-endnotes']",
+    // Google Docs view: footnote and comment marks, and their text at the end
+    ...(DOC_VIEW ? ["sup:has(> a[id^='ftnt'],> a[id^='cmnt'])", "div:has(> p > a:first-child:is([id^='ftnt'],[id^='cmnt']))"] : []),
   ].join(",");
   const ABBREVIATION = /\b(Dr|Mr|Mrs|Ms|Prof|St|vs|etc|e\.g|i\.e|No|Fig)\.\s*$/;
   const hasWord = (s) => /[\p{L}\p{N}]/u.test(s);
@@ -89,6 +109,8 @@
   const BLANK_LINE = /\n[^\S\n]*\n/y;
 
   function pickRoot() {
+    const doc = DOC_VIEW && document.querySelector(".doc-container");   // leaves out the title bar
+    if (doc) return doc;
     let best = null;
     for (const el of document.querySelectorAll("article, main, [role='main']")) {
       if (!best || el.innerText.length > best.innerText.length) best = el;
@@ -476,23 +498,54 @@
   }
   shadow.append(bar);
   document.documentElement.append(host);
+  const onAltR = (action) => (event) => {
+    if (event.isTrusted && event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyR") {
+      event.preventDefault();
+      action();
+    }
+  };
+  if (DOC_EDITOR) {
+    bar.replaceChildren(button("🔊 Read in Lectern", "Open a reading view of this document (Alt+R)", openDocView));
+    addEventListener("keydown", onAltR(openDocView), true);
+    // while you type, the editor sends keys to a hidden frame of its own
+    const typing = document.querySelector(".docs-texteventtarget-iframe")?.contentDocument;
+    typing?.addEventListener("keydown", onAltR(openDocView), true);
+    return;
+  }
   addHighlightStyle();
   render("");
   expand(await GM_getValue("expanded", false));
 
-  addEventListener("keydown", (event) => {
-    if (event.isTrusted && event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyR") {
-      event.preventDefault();
-      expand(true);
-      toggle();
-    }
-  }, true);
+  addEventListener("keydown", onAltR(() => { expand(true); toggle(); }), true);
 
-  // ---- resume from the history page ----
+  // ---- resume from the history page, or carry on from the Google Docs editor ----
+  async function beginAt(list, index) {
+    Object.assign(state, { list, index, key: pageKey(location.href) });
+    showSentence(list[index]);
+    reveal(list[index]);
+    // Browsers usually block sound until you interact with the new window.
+    state.ctx = state.ctx || new AudioContext();
+    await Promise.race([state.ctx.resume(), new Promise((r) => setTimeout(r, 300))]);
+    if (state.ctx.state === "running") return playFrom(index);
+    return status("Press ▶ to continue");
+  }
+
+  // Start at the heading named in the editor's address, else at the top.
+  function startDoc(heading) {
+    expand(true);
+    const list = extract();
+    if (!list.length) return status("Nothing readable on this page");
+    const target = heading && document.getElementById(heading);
+    const from = target ? list.findIndex(({ block }) => target === block.el || target.contains(block.el)
+      || target.compareDocumentPosition(block.el) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
+    return beginAt(list, Math.max(0, from));
+  }
+
   async function resume() {
     const pending = await GM_getValue("pending", null);
     if (!pending || Date.now() - pending.at > PENDING_MS || pageKey(pending.url) !== pageKey(location.href)) return;
     await GM_deleteValue("pending");
+    if (!pending.id) return startDoc(pending.heading);
     let entry;
     try { entry = await api("GET", `/api/history/${pending.id}`); }
     catch (e) { expand(true); return status(e.message); }
@@ -505,16 +558,7 @@
         if (item.text === entry.anchor && (best < 0 || Math.abs(i + 1 - entry.position) < Math.abs(best + 1 - entry.position))) best = i;
       });
       if (best < 0 && attempt === 19 && list.length) best = Math.min(entry.position - 1, list.length - 1);
-      if (best >= 0) {
-        Object.assign(state, { list, index: best, key: pageKey(location.href) });
-        showSentence(list[best]);
-        reveal(list[best]);
-        // Browsers usually block sound until you interact with the new window.
-        state.ctx = state.ctx || new AudioContext();
-        await Promise.race([state.ctx.resume(), new Promise((r) => setTimeout(r, 300))]);
-        if (state.ctx.state === "running") return playFrom(best);
-        return status("Press ▶ to continue");
-      }
+      if (best >= 0) return beginAt(list, best);
       await new Promise((r) => setTimeout(r, 500));
     }
     status("Could not find your place");
