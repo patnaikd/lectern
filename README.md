@@ -133,7 +133,7 @@ On any article, local HTML file or plain text file, a Lectern button sits at the
 
 Click it to open the control bar. While it reads, the number on the left shows which sentence you are on:
 
-<img src="docs/images/bar-playing.png" alt="The control bar while reading: sentence 3 of 7, previous, pause, next, stop, speed, voice, highlight mode, Pick, History and close" width="678">
+<img src="docs/images/bar-playing.png" alt="The control bar while reading: sentence 3 of 7, previous, pause, next, stop, speed, highlight mode, Pick, History and close" width="511">
 
 | Control | What it does |
 |---|---|

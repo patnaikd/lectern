@@ -160,8 +160,17 @@ def main():
             if word and (not seen or seen[-1] != word):
                 seen.append(word)
             time.sleep(0.05)
-        check("word highlight advances in order", seen[:3] == ["The", "reading", "room"] or "library" in seen, " ".join(seen[:8]))
-        until(page, "(CSS.highlights.get('lectern-sentence') && [...CSS.highlights.get('lectern-sentence')].map(String).join('')).startsWith('Please')")
+        # The stand-in request blocks this script while the server synthesizes, and the audio plays on, so a
+        # slower model can be past any particular word or sentence by now: check order, not which ones.
+        spoken_text = " ".join(page.inner_text("article").split())
+        at = 0
+        for word in seen:
+            at = spoken_text.find(word, at)
+            if at < 0:
+                break
+        check("word highlight advances in order", len(seen) > 2 and at >= 0, " ".join(seen[:8]))
+        first_sentence = page.evaluate(highlighted, "lectern-sentence")
+        until(page, f"![null, {json.dumps(first_sentence)}].includes((() => {{ const h = CSS.highlights.get('lectern-sentence'); return h ? [...h].map(String).join('') : null; }})())")
         check("advances sentence by sentence", True)
         until(page, "CSS.highlights.has('lectern-word')")
         page.screenshot(path=str(shots / "highlight.png"))
