@@ -37,9 +37,9 @@ def launchd(tmp_path, monkeypatch):
 
 
 def test_install_writes_the_agent(launchd):
-    service.install(8123, "kokoro-int8")
+    service.install(8123, "kokoro-fp16")
     agent = plistlib.loads(service.plist_path().read_bytes())
-    assert agent["ProgramArguments"][1:] == ["-m", "lectern.cli", "serve", "--port", "8123", "--engine", "kokoro-int8"]
+    assert agent["ProgramArguments"][1:] == ["-m", "lectern.cli", "serve", "--port", "8123", "--engine", "kokoro-fp16"]
     assert agent["RunAtLoad"] and agent["KeepAlive"]
     assert agent["StandardOutPath"] == agent["StandardErrorPath"] == str(service.log_path())
     assert service.log_path().stat().st_mode & 0o777 == 0o600
@@ -48,9 +48,9 @@ def test_install_writes_the_agent(launchd):
 
 
 def test_install_again_replaces_the_service(launchd):
-    service.install(8123, "kokoro-int8")
+    service.install(8123, "kokoro-fp16")
     launchd.calls.clear()
-    service.install(8124, "kokoro-int8")
+    service.install(8124, "kokoro-fp16")
     assert launchd.calls.index("bootout") < launchd.calls.index("bootstrap")
     assert service._installed_port() == 8124
 
@@ -58,12 +58,12 @@ def test_install_again_replaces_the_service(launchd):
 def test_install_refuses_a_busy_port(launchd, monkeypatch):
     monkeypatch.setattr(service, "_port_in_use", lambda port: True)
     with pytest.raises(SystemExit, match="already in use"):
-        service.install(8123, "kokoro-int8")
+        service.install(8123, "kokoro-fp16")
     assert not service.plist_path().exists() and not launchd.loaded
 
 
 def test_status_restart_and_uninstall(launchd, capsys):
-    service.install(8123, "kokoro-int8")
+    service.install(8123, "kokoro-fp16")
     history = service.store.home() / "history.db"
     history.write_text("kept")
     service.status()
@@ -94,5 +94,5 @@ def test_command_line(monkeypatch):
     monkeypatch.setattr(cli.sys, "platform", "darwin")
     monkeypatch.setattr(cli, "engine_from", lambda name: None)
     monkeypatch.setattr(service, "install", lambda port, engine: seen.append((port, engine)))
-    cli.main(["service", "install", "--port", "9000", "--engine", "kokoro-int8"])
-    assert seen == [(9000, "kokoro-int8")]
+    cli.main(["service", "install", "--port", "9000", "--engine", "kokoro-fp16"])
+    assert seen == [(9000, "kokoro-fp16")]

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lectern
 // @namespace    lectern.local
-// @version      0.1.3
+// @version      0.2.0
 // @description  Read pages aloud with a local TTS server, highlighting as it goes
 // @match        http://*/*
 // @match        https://*/*
@@ -225,15 +225,15 @@
   const state = {
     list: [], index: 0, playing: false, paused: false, run: 0, key: "",
     ctx: null, source: null, cache: new Map(),
-    speed: await GM_getValue("speed", 1), voice: await GM_getValue("voice", ""),
+    speed: await GM_getValue("speed", 1),
     mode: await GM_getValue("mode", "sentence"),
   };
 
   function fetchSentence(i) {
     const { text } = state.list[i];
-    const id = `${state.voice}|${state.speed}|${text}`;
+    const id = `${state.speed}|${text}`;
     if (!state.cache.has(id)) {
-      const request = api("POST", "/api/tts", { text, voice: state.voice || undefined, speed: state.speed });
+      const request = api("POST", "/api/tts", { text, speed: state.speed });
       request.catch(() => state.cache.delete(id));
       state.cache.set(id, request);
       if (state.cache.size > 12) state.cache.delete(state.cache.keys().next().value);
@@ -413,7 +413,6 @@
     button, select { font: inherit; color: inherit; background: #30363d; border: 0; border-radius: 8px; padding: 5px 9px; cursor: pointer; }
     button:hover { background: #484f58; }
     .status { padding: 0 6px; max-width: 240px; }
-    select[title="Voice"] { width: 11em; }
     .mode { width: 7em; }
     .play { width: 3em; }
     .hidden { display: none; }`;
@@ -434,7 +433,6 @@
   const speed = el("select", { title: "Speed" });
   for (const v of [0.75, 1, 1.15, 1.3, 1.5, 1.75, 2]) speed.append(el("option", { value: v, textContent: `${v}×` }));
   speed.value = state.speed;
-  const voice = el("select", { title: "Voice" });
   const mode = button("", "Highlight the sentence or the paragraph", () => {
     state.mode = state.mode === "sentence" ? "paragraph" : "sentence";
     GM_setValue("mode", state.mode);
@@ -450,28 +448,13 @@
   const controls = [
     statusLine, button("⏮", "Previous sentence", () => step(-1)), play,
     button("⏭", "Next sentence", () => step(1)),
-    button("⏹", "Stop", () => stop()), speed, voice, mode,
+    button("⏹", "Stop", () => stop()), speed, mode,
     button("Pick", "Read from the sentence I click", pick),
     button("History", "Reading history", () => window.open(`${SERVER}/`, "_blank", "noopener")),
     button("✕", "Collapse", () => { stop(); expand(false); }),
   ];
   const restart = () => { state.cache.clear(); if (state.playing) playFrom(state.index); };
   speed.addEventListener("change", () => { state.speed = Number(speed.value); GM_setValue("speed", state.speed); restart(); });
-  voice.addEventListener("change", () => { state.voice = voice.value; GM_setValue("voice", state.voice); restart(); });
-
-  let voicesLoaded = false;
-  async function loadVoices() {
-    if (voicesLoaded) return;
-    try {
-      const config = await api("GET", "/api/config");
-      voice.replaceChildren(...config.voices.map((v) => el("option", { value: v, textContent: v })));
-      if (!config.voices.includes(state.voice)) state.voice = config.voice;
-      voice.value = state.voice;
-      voicesLoaded = true;
-    } catch (e) {
-      status(e.message);
-    }
-  }
 
   function status(text) { statusLine.textContent = text; }
   function render(message) {
@@ -481,7 +464,6 @@
   }
   function expand(yes) {
     bar.replaceChildren(...(yes ? controls : [open]));
-    if (yes) loadVoices();
     GM_setValue("expanded", yes);
   }
 

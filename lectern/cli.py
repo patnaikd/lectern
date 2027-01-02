@@ -8,7 +8,7 @@ import wave
 import webbrowser
 
 from . import store
-from .engines import DEFAULT_ENGINE
+from .engines import DEFAULT_ENGINE, MODELS
 
 DEFAULT_PORT = 7788
 
@@ -19,8 +19,7 @@ def engine_from(name):
     try:
         return ENGINES[name]()
     except ModuleNotFoundError as e:
-        hint = f"uv run --extra {name} lectern ..." if name in ("piper", "kokoro-torch") else "uv sync"
-        sys.exit(f"missing dependency {e.name}. Run: {hint}")
+        sys.exit(f"missing dependency {e.name}. Run: uv sync")
     except FileNotFoundError as e:
         sys.exit(str(e))
 
@@ -29,13 +28,9 @@ def serve(args):
     from .server import App, make_server
 
     engine = engine_from(args.engine)
-    if args.voice:
-        if args.voice not in engine.voices():
-            sys.exit(f"unknown voice. Available: {', '.join(engine.voices())}")
-        engine.default_voice = args.voice
     server = make_server(App(engine, store.History(), store.token()), args.port)
-    engine.synthesize("Ready.", engine.default_voice, 1.0)  # warm up
-    print(f"lectern is serving on http://127.0.0.1:{args.port} with {engine.name} ({engine.default_voice})", flush=True)
+    engine.synthesize("Ready.", 1.0)  # warm up
+    print(f"lectern is serving on http://127.0.0.1:{args.port} with {engine.name}", flush=True)
     print(f"Install the userscript: http://127.0.0.1:{args.port}/lectern.user.js")
     print("Open your reading history (also pairs the userscript): lectern open")
     try:
@@ -77,7 +72,7 @@ def history(args):
 
 def say(args):
     engine = engine_from(args.engine)
-    audio, _ = engine.synthesize(args.text, args.voice or engine.default_voice, args.speed)
+    audio, _ = engine.synthesize(args.text, args.speed)
     path = args.out or os.path.join(tempfile.mkdtemp(), "say.wav")
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
@@ -93,12 +88,11 @@ def say(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="lectern", description="Read web pages aloud with local TTS models.")
     sub = parser.add_subparsers(dest="command", required=True)
-    engines = ["kokoro-int8", "kokoro", "piper", "kokoro-torch"]
+    engines = list(MODELS)
     default_engine = os.environ.get("LECTERN_ENGINE", DEFAULT_ENGINE)
 
     p = sub.add_parser("serve", help="run the localhost server")
     p.add_argument("--engine", choices=engines, default=default_engine)
-    p.add_argument("--voice")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
     p.set_defaults(run=serve)
 
@@ -123,7 +117,6 @@ def main(argv=None):
     p = sub.add_parser("say", help="speak some text")
     p.add_argument("text")
     p.add_argument("--engine", choices=engines, default=default_engine)
-    p.add_argument("--voice")
     p.add_argument("--speed", type=float, default=1.0)
     p.add_argument("--out", help="write a WAV file instead of playing")
     p.set_defaults(run=say)

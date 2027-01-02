@@ -50,24 +50,6 @@ def from_phonemes(sentence, timed, phonemize, duration):
     return fill(spans, found, duration)
 
 
-def from_tokens(sentence, tokens, duration):
-    """For engines that time text tokens: [(token_text, start_s|None, end_s|None)]."""
-    spans = word_spans(sentence)
-    found = [None] * len(spans)
-    pos = 0
-    for text, start, end in tokens:
-        at = sentence.find(text, pos) if text else -1
-        if at < 0:
-            continue
-        pos = at + len(text)
-        if start is None or end is None:
-            continue
-        for i, (a, b) in enumerate(spans):
-            if a < pos and at < b:
-                found[i] = (start, end) if found[i] is None else (min(found[i][0], start), max(found[i][1], end))
-    return fill(spans, found, duration)
-
-
 def fill(spans, found, duration):
     """Give every word a time; share gaps in proportion to word length."""
     out = []

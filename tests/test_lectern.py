@@ -11,12 +11,9 @@ from lectern.server import App, make_server
 
 
 class FakeEngine:
-    name, sample_rate, default_voice = "fake", 8000, "one"
+    name, sample_rate = "fake", 8000
 
-    def voices(self):
-        return ["one"]
-
-    def synthesize(self, sentence, voice, speed):
+    def synthesize(self, sentence, speed):
         audio = np.zeros(800, dtype=np.float32)
         return audio, align.fill(align.word_spans(sentence), [None] * len(align.word_spans(sentence)), 0.1)
 
@@ -82,6 +79,18 @@ def test_static_paths_cannot_escape(server):
     assert call(server, "GET", "/%2e%2e/cli.py")[0] == 404
 
 
+def test_favicon_is_served_and_allowed(server):
+    status, headers, body = call(server, "GET", "/favicon.svg", token=False)
+    assert status == 200 and headers["Content-Type"] == "image/svg+xml" and body.startswith(b"<svg")
+    _, headers, page = call(server, "GET", "/", token=False)
+    assert b'href="/favicon.svg"' in page and "img-src 'self'" in headers["Content-Security-Policy"]
+
+
+def test_one_voice_and_an_old_userscript_still_works(server):
+    assert json.loads(call(server, "GET", "/api/config")[2])["voices"] == ["af_heart"]
+    assert call(server, "POST", "/api/tts", {"text": "Hi.", "voice": "bf_emma"})[0] == 200
+
+
 def test_secrets_are_owner_only(server, tmp_path):
     assert (tmp_path / "token").stat().st_mode & 0o077 == 0
     assert (tmp_path / "history.db").stat().st_mode & 0o077 == 0
@@ -126,9 +135,3 @@ def test_phoneme_alignment_interpolates_unmatched_words():
     words = align.from_phonemes(sentence, timed, lambda w: w, 1.0)
     assert [(w["s"], w["e"]) for w in words] == [(0, 2), (3, 5), (6, 8)]
     assert words[1]["t0"] == pytest.approx(0.2) and words[1]["t1"] == pytest.approx(0.7)
-
-
-def test_token_alignment_keeps_punctuation_with_its_word():
-    words = align.from_tokens('He said "hi."', [("He", 0, .1), ("said", .1, .3), ('"', None, None), ("hi", .3, .5), (".", .5, .6), ('"', None, None)], .6)
-    assert [(w["s"], w["e"]) for w in words] == [(0, 2), (3, 7), (8, 13)]
-    assert words[2]["t1"] == .6

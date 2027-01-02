@@ -149,10 +149,10 @@ def main():
         click = lambda title: page.evaluate_handle(bar_js, f"button[title='{title}']").as_element().click()
         click("Open Lectern")
         position = lambda: page.evaluate_handle(bar_js, "button[title='Play or pause (Alt+R)']").as_element().bounding_box()["x"]
-        before_voices = position()
+        before_play = position()
         click("Play or pause (Alt+R)")
         until(page, "CSS.highlights.has('lectern-word')")
-        check("buttons stay put as voices and status load", position() == before_voices, f"{before_voices} -> {position()}")
+        check("buttons stay put as the status loads", position() == before_play, f"{before_play} -> {position()}")
         check("plays and highlights on a strict-CSP page", True)
         seen = []
         for _ in range(60):
@@ -271,7 +271,7 @@ def main():
         (folder / "my notes.txt").write_text(
             "A heading without a period\n\nThis line is wrapped\nby hand. It has two sentences.\n\n"
             + filler + "The very last paragraph.\n", encoding="utf-8")
-        storage["speed"] = 1   # the int8 model fails on some short sentences above 1.3x
+        storage["speed"] = 1   # normal speed for the local file checks
         local = context.new_page()
         play_button = "button[title='Play or pause (Alt+R)']"
         for name in ("page.html", "my notes.txt"):

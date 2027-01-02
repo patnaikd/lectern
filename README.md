@@ -20,6 +20,9 @@ it), [Tampermonkey](https://www.tampermonkey.net/) and a current Chrome.
 
 ### 1. Get the code and the model
 
+To use Lectern without changing its code, take the [latest files only](#install-the-latest-files-only).
+To work on the code, clone with the history:
+
 ```bash
 git lfs install
 ```
@@ -33,6 +36,40 @@ cd lectern
 ```
 
 If you cloned before installing Git LFS, run `git lfs pull` to download the model files.
+
+#### Install the latest files only
+
+A shallow clone downloads the newest version without the git history. Run these instead of the commands above:
+
+```bash
+git lfs install
+```
+
+```bash
+git clone --depth 1 https://github.com/patnaikd/lectern.git
+```
+
+```bash
+cd lectern
+```
+
+To update it later, run these in the `lectern` folder. **They are for people who don't edit the code:
+`git reset --hard` throws away your changes to Lectern's files.** Your reading history is not in this folder
+and is kept.
+
+```bash
+git fetch --depth 1 origin main
+```
+
+```bash
+git reset --hard origin/main
+```
+
+```bash
+uv sync
+```
+
+If you run Lectern as a service, then run `uv run lectern service restart`.
 
 ### 2. Start the server
 
@@ -69,7 +106,7 @@ again if it stops. Stop `lectern serve` first, then in the `lectern` folder:
 uv run lectern service install
 ```
 
-Add `--port N` or `--engine E` to change the defaults. To restart it, for example after updating the code:
+Add `--port N` or `--engine kokoro-int8` to change the defaults. To restart it, for example after updating the code:
 
 ```bash
 uv run lectern service restart
@@ -104,7 +141,6 @@ Click it to open the control bar. While it reads, the number on the left shows w
 | ⏮ ⏭ | Previous sentence, next sentence |
 | ⏹ | Stop |
 | 1× | Speed, from 0.75× to 2× |
-| af_heart | Voice |
 | Sentence / Paragraph | What the lighter highlight covers |
 | Pick | Click a sentence on the page to start reading there |
 | History | Open the reading history page |
@@ -127,12 +163,12 @@ sentence you were on. Browsers usually block sound in a new window until you cli
 
 | Command | |
 |---|---|
-| `lectern serve [--engine E] [--voice V] [--port N]` | Run the server (port 7788) |
+| `lectern serve [--engine E] [--port N]` | Run the server (port 7788) |
 | `lectern service install [--port N] [--engine E]` | Run the server as a macOS service |
 | `lectern service restart \| status \| uninstall` | Manage the service |
 | `lectern open [--print-url]` | Open the history page and pair the userscript |
 | `lectern history` | List what you have read |
-| `lectern say "text" [--voice V] [--out file.wav]` | Speak some text |
+| `lectern say "text" [--speed S] [--out file.wav]` | Speak some text |
 
 Run them with `uv run`. If you change `--port`, reinstall the userscript from the new address.
 
@@ -145,15 +181,22 @@ Run them with `uv run`. If you change `--port`, reinstall the userscript from th
   `~/.lectern/token`, restart the server and run `lectern open` again.
 - Other programs running as your user can read `~/.lectern/`.
 
-## Engines
+## Voice and models
 
-The default is `kokoro-int8` (model files in `models/kokoro/`, through Git LFS). `kokoro` (full precision),
-`piper` and `kokoro-torch` also work once you download their files; see [BENCHMARK.md](BENCHMARK.md). For the
-last two add the extra, for example `uv run --extra piper lectern serve --engine piper`. To add an engine,
-add a class in [lectern/engines.py](lectern/engines.py).
+Lectern has one voice, `af_heart` (American English), and two versions of the Kokoro model:
 
-`kokoro-torch` shares a module folder with a package the default engine uses. If `uv sync` afterwards leaves
-`missing dependency phonemizer`, run `uv sync --reinstall-package phonemizer`.
+| `--engine` | Download | |
+|---|---|---|
+| `kokoro-fp16` (default) | 164 MB | float16, closer to the full model |
+| `kokoro-int8` | 114 MB | smaller and faster; not downloaded unless you ask |
+
+To use int8, download it, then pass `--engine kokoro-int8` to `serve`, `say` or `service install`:
+
+```bash
+git lfs pull --include="models/kokoro/kokoro-v1.0.int8.onnx" --exclude=""
+```
+
+[BENCHMARK.md](BENCHMARK.md) records how these compared with other engines that Lectern used to offer.
 
 ## Known limits
 

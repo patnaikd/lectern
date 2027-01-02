@@ -1,5 +1,8 @@
 # Kokoro vs Piper
 
+This is a record of the comparison. Lectern now ships only Kokoro ONNX float16 (default) and int8 (optional),
+with the `af_heart` voice; the other engines measured here have been removed.
+
 Measured 2026-12-27 on an Apple M5 Pro (24 GB, macOS 27.3.1). Same English text for every engine
 ([bench/passages.txt](bench/passages.txt): 3 paragraphs, 8 sentences, 129 words, about 47 s of speech),
 synthesized one sentence at a time. Median of 5 fresh processes. Raw numbers: [bench/results.json](bench/results.json).

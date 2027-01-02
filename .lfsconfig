@@ -1,0 +1,4 @@
+# The int8 model is optional, so clones and pulls skip it. To download it:
+#   git lfs pull --include="models/kokoro/kokoro-v1.0.int8.onnx" --exclude=""
+[lfs]
+	fetchexclude = models/kokoro/kokoro-v1.0.int8.onnx

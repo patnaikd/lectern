@@ -17,17 +17,20 @@ from pathlib import Path
 
 import numpy as np
 
+from .engines import VOICE
+
 WEB = Path(__file__).resolve().parent / "web"
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/landing.js": ("landing.js", "text/javascript; charset=utf-8"),
     "/landing.css": ("landing.css", "text/css; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/lectern.user.js": ("lectern.user.js", "text/javascript; charset=utf-8"),
 }
 EXTENSION_ORIGINS = ("chrome-extension://", "moz-extension://", "safari-web-extension://")
 MAX_BODY = 64 * 1024
 MAX_TEXT = 2000
-PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 
 class App:
@@ -36,17 +39,15 @@ class App:
         self.lock = threading.Lock()  # engines are not assumed thread-safe
 
     def speak(self, body):
-        text, voice, speed = body.get("text"), body.get("voice") or self.engine.default_voice, body.get("speed", 1.0)
+        text, speed = body.get("text"), body.get("speed", 1.0)
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
             raise ValueError(f"text must be 1-{MAX_TEXT} characters")
-        if voice not in self.engine.voices():
-            voice = self.engine.default_voice
         if not isinstance(speed, (int, float)) or not 0.5 <= speed <= 2.0:
             raise ValueError("speed must be between 0.5 and 2")
         if not re.search(r"[^\W_]", text):
             return {"rate": self.engine.sample_rate, "pcm": "", "words": []}
         with self.lock:
-            audio, words = self.engine.synthesize(text, voice, float(speed))
+            audio, words = self.engine.synthesize(text, float(speed))
             rate = self.engine.sample_rate
         pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
         return {"rate": rate, "pcm": base64.b64encode(pcm).decode(), "words": words}
@@ -125,8 +126,8 @@ def make_server(app, port):
         def api(self, method, path):
             item = re.fullmatch(r"/api/history/(\d{1,12})", path)
             if method == "GET" and path == "/api/config":
-                e = app.engine
-                return self.send(200, {"engine": e.name, "voices": e.voices(), "voice": e.default_voice})
+                # userscripts before 0.2.0 ask for the voices
+                return self.send(200, {"engine": app.engine.name, "voices": [VOICE], "voice": VOICE})
             if method == "POST" and path == "/api/tts":
                 return self.send(200, app.speak(self.body()))
             if method == "GET" and path == "/api/history":

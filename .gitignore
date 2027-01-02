@@ -4,10 +4,11 @@ __pycache__/
 *.egg-info/
 .DS_Store
 samples/
-# Only the chosen engine's model files are committed (through Git LFS).
+# Only these model files are committed (through Git LFS).
 models/*
 !models/README.md
 !models/kokoro/
 models/kokoro/*
+!models/kokoro/kokoro-v1.0.fp16.onnx
 !models/kokoro/kokoro-v1.0.int8.onnx
 !models/kokoro/voices-v1.0.bin
